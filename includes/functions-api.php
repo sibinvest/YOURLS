@@ -124,8 +124,11 @@ function yourls_api_output( $mode, $output, $send_headers = true, $echo = true )
             if( $send_headers )
                 yourls_content_type_header( 'application/javascript' );
 
-            $callback = isset( $output['callback'] ) ? $output['callback'] : '';
-			$result =  $callback . '(' . json_encode( $output ) . ')';
+            // Restrict the JSONP callback to a safe JavaScript identifier (optionally
+            // dotted/bracketed) to prevent reflected XSS through the callback parameter.
+            $callback = isset( $output['callback'] ) ? (string) $output['callback'] : '';
+            $callback = preg_replace( '/[^a-zA-Z0-9_.\[\]$]/', '', $callback );
+            $result =  $callback . '(' . json_encode( $output ) . ')';
 			break;
 
 		case 'json':
