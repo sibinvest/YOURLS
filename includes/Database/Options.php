@@ -53,10 +53,15 @@ class Options {
             // We could not fetch value from the table. Let's check if the option table exists
             try {
                 $check = $this->ydb->fetchAffected(sprintf("SHOW TABLES LIKE '%s'", $table));
-                // Table doesn't exist
-                if ($check ==0) {
+                // Table doesn't exist: YOURLS isn't installed yet
+                if ($check == 0) {
                     return false;
                 }
+
+                // The table exists, so the initial query failure is a real, unexpected error
+                // (eg unreadable or corrupt data) rather than "not installed". Surface it
+                // instead of silently swallowing it and mistaking it for a missing install.
+                $this->ydb->dead_or_error($e);
 
             // Error at this point means the database isn't readable
             } catch ( PDOException $e ) {

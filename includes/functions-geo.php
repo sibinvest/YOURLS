@@ -39,24 +39,19 @@ function yourls_geo_ip_to_countrycode( $ip = '', $default = '' ) {
         $record = $reader->country( $ip );
         $location = $record->country->isoCode; // eg 'US'
     }
+    catch ( \GeoIp2\Exception\AddressNotFoundException $e ) {
+        // Expected: a valid but unknown IP (eg a private or reserved address) that isn't in the
+        // database, eg "The address 10.0.0.30 is not in the database". Fall back to $default.
+    }
+    catch ( \InvalidArgumentException $e ) {
+        // Expected: a malformed IP, eg "The value "10.0.0.300" is not a valid IP address".
+        // Fall back to $default.
+    }
     catch ( \Exception $e ) {
-        /*
-        Unused for now, Exception and $e->getMessage() can be one of :
-
-        - Exception: \GeoIp2\Exception\AddressNotFoundException
-          When: valid IP not found
-          Error message: "The address 10.0.0.30 is not in the database"
-
-        - Exception: \InvalidArgumentException
-          When: IP is not valid, or DB not readable
-          Error message: "The value "10.0.0.300" is not a valid IP address", "The file "/path/to/GeoLite2-Country.mmdb" does not exist or is not readable"
-
-        - Exception: \MaxMind\Db\Reader\InvalidDatabaseException
-          When: DB is readable but is corrupt or invalid
-          Error message: "The MaxMind DB file's search tree is corrupt"
-
-        - or obviously \Exception for any other error (?)
-        */
+        // Unexpected: a missing, unreadable or corrupt database (eg
+        // \MaxMind\Db\Reader\InvalidDatabaseException "The MaxMind DB file's search tree is
+        // corrupt"), or any other error. Log it so the failure isn't silently swallowed.
+        yourls_debug_log( sprintf( 'Geo IP lookup failed for "%s": %s', $ip, $e->getMessage() ) );
     }
 
     return yourls_apply_filter( 'geo_ip_to_countrycode', empty( $location ) ? $default : $location, $ip, $default );

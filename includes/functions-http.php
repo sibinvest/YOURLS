@@ -217,8 +217,12 @@ function yourls_http_request( $type, $url, $headers, $data, $options ) {
 	try {
 		$result = Requests::request( $url, $headers, $data, $type, $options );
 	} catch( Requests_Exception $e ) {
-		$result = yourls_debug_log( $e->getMessage() . ' (' . $type . ' on ' . $url . ')' );
-	};
+		// Request failed: log the error, and return the message as a string so callers can
+		// detect the failure with is_string() (a successful request returns an object).
+		$error = $e->getMessage() . ' (' . $type . ' on ' . $url . ')';
+		yourls_debug_log( $error );
+		$result = $error;
+	}
 
 	return $result;
 }
