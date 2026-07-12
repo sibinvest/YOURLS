@@ -87,12 +87,7 @@ function yourls_add_new_link( $url, $keyword = '', $title = '' ) {
             } else {
                 // all clear, store !
                 yourls_insert_link_in_db( $url, $keyword, $title );
-                $return['url']      = array('keyword' => $keyword, 'url' => $strip_url, 'title' => $title, 'date' => date('Y-m-d H:i:s'), 'ip' => $ip );
-                $return['status']   = 'success';
-                $return['message']  = /* //translators: eg "http://someurl/ added to DB" */ yourls_s( '%s added to database', yourls_trim_long_string( $strip_url ) );
-                $return['title']    = $title;
-                $return['html']     = yourls_table_add_row( $keyword, $url, $title, $ip, 0, time() );
-                $return['shorturl'] = yourls_get_yourls_site() .'/'. $keyword;
+                $return = array_merge( $return, yourls_format_add_new_link_success( $keyword, $url, $strip_url, $title, $ip, date( 'Y-m-d H:i:s' ) ) );
             }
 
         // Create random keyword
@@ -109,12 +104,7 @@ function yourls_add_new_link( $url, $keyword = '', $title = '' ) {
                 if ( yourls_keyword_is_free($keyword) ) {
                     if (yourls_insert_link_in_db( $url, $keyword, $title )){
                         // everything ok, populate needed vars
-                        $return['url']      = array('keyword' => $keyword, 'url' => $strip_url, 'title' => $title, 'date' => $timestamp, 'ip' => $ip );
-                        $return['status']   = 'success';
-                        $return['message']  = /* //translators: eg "http://someurl/ added to DB" */ yourls_s( '%s added to database', yourls_trim_long_string( $strip_url ) );
-                        $return['title']    = $title;
-                        $return['html']     = yourls_table_add_row( $keyword, $url, $title, $ip, 0, time() );
-                        $return['shorturl'] = yourls_get_yourls_site() .'/'. $keyword;
+                        $return = array_merge( $return, yourls_format_add_new_link_success( $keyword, $url, $strip_url, $title, $ip, $timestamp ) );
                     } else {
                         // database error, couldnt store result
                         $return['status']   = 'fail';
@@ -562,18 +552,55 @@ function yourls_get_keyword_stats( $shorturl ) {
         $return = array(
             'statusCode' => 200,
             'message'    => 'success',
-            'link'       => array(
-                'shorturl' => yourls_get_yourls_site() .'/'. $res->keyword,
-                'url'      => $res->url,
-                'title'    => $res->title,
-                'timestamp'=> $res->timestamp,
-                'ip'       => $res->ip,
-                'clicks'   => $res->clicks,
-            )
+            'link'       => yourls_link_details_from_db_row( $res ),
         );
     }
 
     return yourls_apply_filter( 'get_link_stats', $return, $shorturl );
+}
+
+/**
+ * Build the "success" part of the array returned by yourls_add_new_link()
+ *
+ * @since 1.9
+ * @param string $keyword    short URL keyword
+ * @param string $url        long URL to shorten
+ * @param string $strip_url  long URL with slashes stripped, as stored and displayed
+ * @param string $title      URL title
+ * @param string $ip         IP that created the link
+ * @param string $timestamp  creation date, format 'Y-m-d H:i:s'
+ * @return array             array of keys to merge into the yourls_add_new_link() return array
+ */
+function yourls_format_add_new_link_success( $keyword, $url, $strip_url, $title, $ip, $timestamp ) {
+    return array(
+        'url'      => array( 'keyword' => $keyword, 'url' => $strip_url, 'title' => $title, 'date' => $timestamp, 'ip' => $ip ),
+        'status'   => 'success',
+        'message'  => /* //translators: eg "http://someurl/ added to DB" */ yourls_s( '%s added to database', yourls_trim_long_string( $strip_url ) ),
+        'title'    => $title,
+        'html'     => yourls_table_add_row( $keyword, $url, $title, $ip, 0, time() ),
+        'shorturl' => yourls_get_yourls_site() .'/'. $keyword,
+    );
+}
+
+/**
+ * Build a short URL details array from a database result row
+ *
+ * Normalizes the "link" information returned by various stats functions into a
+ * consistent associative array.
+ *
+ * @since 1.9
+ * @param object $link  database row with keyword, url, title, timestamp, ip and clicks properties
+ * @return array        associative array of short URL details
+ */
+function yourls_link_details_from_db_row( $link ) {
+    return array(
+        'shorturl'  => yourls_get_yourls_site() .'/'. $link->keyword,
+        'url'       => $link->url,
+        'title'     => $link->title,
+        'timestamp' => $link->timestamp,
+        'ip'        => $link->ip,
+        'clicks'    => $link->clicks,
+    );
 }
 
 /**

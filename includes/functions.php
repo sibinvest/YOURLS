@@ -142,14 +142,7 @@ function yourls_get_stats( $filter = 'top', $limit = 10, $start = 0 ) {
 		$i = 1;
 
 		foreach ( (array)$results as $res ) {
-			$return['links']['link_'.$i++] = [
-				'shorturl' => yourls_get_yourls_site() .'/'. $res->keyword,
-				'url'      => $res->url,
-				'title'    => $res->title,
-				'timestamp'=> $res->timestamp,
-				'ip'       => $res->ip,
-				'clicks'   => $res->clicks,
-            ];
+			$return['links']['link_'.$i++] = yourls_link_details_from_db_row( $res );
 		}
 	}
 
@@ -500,6 +493,21 @@ function yourls_is_private() {
     }
 
     return yourls_apply_filter( 'is_private', $private );
+}
+
+/**
+ * Get a value from the request ($_REQUEST) with a fallback default
+ *
+ * Convenience wrapper to safely read a request parameter without triggering a
+ * notice when it isn't set.
+ *
+ * @since 1.9
+ * @param string $key      the $_REQUEST key to read
+ * @param mixed  $default  value to return when the key isn't set (default: empty string)
+ * @return mixed           the request value, or $default if not set
+ */
+function yourls_get_request_param( $key, $default = '' ) {
+    return isset( $_REQUEST[ $key ] ) ? $_REQUEST[ $key ] : $default;
 }
 
 /**
