@@ -15,9 +15,9 @@
  * @return array Result of API call
  */
 function yourls_api_action_shorturl() {
-	$url = ( isset( $_REQUEST['url'] ) ? $_REQUEST['url'] : '' );
-	$keyword = ( isset( $_REQUEST['keyword'] ) ? $_REQUEST['keyword'] : '' );
-	$title = ( isset( $_REQUEST['title'] ) ? $_REQUEST['title'] : '' );
+	$url = yourls_get_request_param( 'url' );
+	$keyword = yourls_get_request_param( 'keyword' );
+	$title = yourls_get_request_param( 'title' );
 	$return = yourls_add_new_link( $url, $keyword, $title );
 	$return['simple'] = ( isset( $return['shorturl'] ) ? $return['shorturl'] : '' ); // This one will be used in case output mode is 'simple'
 	unset( $return['html'] ); // in API mode, no need for our internal HTML output
@@ -31,9 +31,9 @@ function yourls_api_action_shorturl() {
  * @return array Result of API call
  */
 function yourls_api_action_stats() {
-	$filter = ( isset( $_REQUEST['filter'] ) ? $_REQUEST['filter'] : '' );
-	$limit = ( isset( $_REQUEST['limit'] ) ? $_REQUEST['limit'] : '' );
-	$start = ( isset( $_REQUEST['start'] ) ? $_REQUEST['start'] : '' );
+	$filter = yourls_get_request_param( 'filter' );
+	$limit = yourls_get_request_param( 'limit' );
+	$start = yourls_get_request_param( 'start' );
 	return yourls_apply_filter( 'api_result_stats', yourls_api_stats( $filter, $limit, $start ) );
 }
 
@@ -54,7 +54,7 @@ function yourls_api_action_db_stats() {
  * @return array Result of API call
  */
 function yourls_api_action_url_stats() {
-	$shorturl = ( isset( $_REQUEST['shorturl'] ) ? $_REQUEST['shorturl'] : '' );
+	$shorturl = yourls_get_request_param( 'shorturl' );
 	return yourls_apply_filter( 'api_result_url_stats', yourls_api_url_stats( $shorturl ) );
 }
 
@@ -65,7 +65,7 @@ function yourls_api_action_url_stats() {
  * @return array Result of API call
  */
 function yourls_api_action_expand() {
-	$shorturl = ( isset( $_REQUEST['shorturl'] ) ? $_REQUEST['shorturl'] : '' );
+	$shorturl = yourls_get_request_param( 'shorturl' );
 	return yourls_apply_filter( 'api_result_expand', yourls_api_expand( $shorturl ) );
 }
 
@@ -187,12 +187,25 @@ function yourls_api_db_stats() {
 }
 
 /**
+ * Turn a short URL or keyword into a sanitized keyword
+ *
+ * Accepts either a full short URL ('http://ozh.in/abc') or a bare keyword ('abc').
+ *
+ * @since 1.9
+ * @param string $shorturl  short URL or keyword
+ * @return string           sanitized keyword
+ */
+function yourls_api_shorturl_to_keyword( $shorturl ) {
+	$keyword = str_replace( yourls_get_yourls_site() . '/' , '', $shorturl ); // accept either 'http://ozh.in/abc' or 'abc'
+	return yourls_sanitize_keyword( $keyword );
+}
+
+/**
  * Return array for API stat requests
  *
  */
 function yourls_api_url_stats( $shorturl ) {
-	$keyword = str_replace( yourls_get_yourls_site() . '/' , '', $shorturl ); // accept either 'http://ozh.in/abc' or 'abc'
-	$keyword = yourls_sanitize_keyword( $keyword );
+	$keyword = yourls_api_shorturl_to_keyword( $shorturl );
 
 	$return = yourls_get_keyword_stats( $keyword );
 	$return['simple']  = 'Need either XML or JSON format for stats';
@@ -204,8 +217,7 @@ function yourls_api_url_stats( $shorturl ) {
  *
  */
 function yourls_api_expand( $shorturl ) {
-	$keyword = str_replace( yourls_get_yourls_site() . '/' , '', $shorturl ); // accept either 'http://ozh.in/abc' or 'abc'
-	$keyword = yourls_sanitize_keyword( $keyword );
+	$keyword = yourls_api_shorturl_to_keyword( $shorturl );
 
 	$longurl = yourls_get_keyword_longurl( $keyword );
 

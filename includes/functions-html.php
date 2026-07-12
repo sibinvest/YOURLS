@@ -781,20 +781,12 @@ function yourls_html_menu() {
 		echo '<li id="admin_menu_logout_link">' . $logout_link .'</li>';
 
 	foreach( (array)$admin_links as $link => $ar ) {
-		if( isset( $ar['url'] ) ) {
-			$anchor = isset( $ar['anchor'] ) ? $ar['anchor'] : $link;
-			$title  = isset( $ar['title'] ) ? 'title="' . $ar['title'] . '"' : '';
-			printf( '<li id="admin_menu_%s_link" class="admin_menu_toplevel"><a href="%s" %s>%s</a>', $link, $ar['url'], $title, $anchor );
-		}
-		// Output submenu if any. TODO: clean up, too many code duplicated here
+		echo yourls_html_menu_entry( $link, $ar );
+		// Output submenu if any.
 		if( isset( $admin_sublinks[$link] ) ) {
 			echo "<ul>\n";
 			foreach( $admin_sublinks[$link] as $link => $ar ) {
-				if( isset( $ar['url'] ) ) {
-					$anchor = isset( $ar['anchor'] ) ? $ar['anchor'] : $link;
-					$title  = isset( $ar['title'] ) ? 'title="' . $ar['title'] . '"' : '';
-					printf( '<li id="admin_menu_%s_link" class="admin_menu_sublevel admin_menu_sublevel_%s"><a href="%s" %s>%s</a>', $link, $link, $ar['url'], $title, $anchor );
-				}
+				echo yourls_html_menu_entry( $link, $ar, true );
 			}
 			echo "</ul>\n";
 		}
@@ -812,6 +804,30 @@ function yourls_html_menu() {
 	$message = "<div>OMG, dude, I mean!</div>" );
 	yourls_add_action( 'admin_notices', function() use ( $message ) { echo (string) $message; } );
 	*/
+}
+
+/**
+ * Return the HTML for a single admin menu entry (top level or sub level)
+ *
+ * @since 1.9
+ * @param string $link      menu entry identifier, used in the element id and CSS classes
+ * @param array  $ar        menu entry definition, expects at least a 'url' key, optional 'anchor' and 'title'
+ * @param bool   $sublevel  whether this entry is a sub menu item (true) or a top level item (false)
+ * @return string           the <li> HTML for the entry, or an empty string if no 'url' is defined
+ */
+function yourls_html_menu_entry( $link, $ar, $sublevel = false ) {
+	if( !isset( $ar['url'] ) ) {
+		return '';
+	}
+
+	$anchor = isset( $ar['anchor'] ) ? $ar['anchor'] : $link;
+	$title  = isset( $ar['title'] ) ? 'title="' . $ar['title'] . '"' : '';
+
+	if( $sublevel ) {
+		return sprintf( '<li id="admin_menu_%s_link" class="admin_menu_sublevel admin_menu_sublevel_%s"><a href="%s" %s>%s</a>', $link, $link, $ar['url'], $title, $anchor );
+	}
+
+	return sprintf( '<li id="admin_menu_%s_link" class="admin_menu_toplevel"><a href="%s" %s>%s</a>', $link, $ar['url'], $title, $anchor );
 }
 
 /**
